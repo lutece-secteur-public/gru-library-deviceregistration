@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document>
+    <properties>
+        <title>Library Device Registration</title>
+    </properties>
+    <body>
+        <section name="Library Device Registration">
+            <subsection name="Introduction">
+                <p>
+                This library provides services to communicate with the Device Registration REST API (plugin <code>gru-plugin-deviceregistration</code>), which stores the registration tokens used to send push notifications to the mobile devices (phones, tablets) of a customer.
+                </p>
+                <p>
+                It purges all the devices of a customer, whatever the application which registered them (purge of the deleted identities). The API Manager, if any, must publish the <code>/token/purge</code> resource.
+                </p>
+            </subsection>
+            <subsection name="Services">
+                <p>
+                The main service is <code>fr.paris.lutece.plugins.deviceregistration.v1.web.service.DeviceRegistrationService</code> which provides the following method:
+                </p>
+                <ul>
+                <li><code>boolean purgeCustomerRegistrations( String strCustomerId, String strConnectionId )</code>: purges all the registration tokens (devices) registered with the customer id or the connection id of the identity (the connection id is optional and not sent when blank), whatever the application which registered them (end point <code>DELETE /v1/token/purge</code>, no <code>token_issuer</code>). Meant for the purge of the deleted identities. Returns false if the identity had none.</li>
+                </ul>
+                <p>
+                The customer id is mandatory. Errors are reported with the checked exception <code>fr.paris.lutece.plugins.deviceregistration.v1.web.exception.DeviceRegistrationException</code> , which gives the HTTP status ( <code>getHttpStatus( )</code> , 0 when the error does not come from an HTTP response) and the messages of the error response of the API ( <code>getErrorMessages( )</code> ).
+                </p>
+                <p>
+                This method is implemented in the rest transport <code>fr.paris.lutece.plugins.deviceregistration.v1.web.rs.service.DeviceRegistrationTransportRest</code> .
+                </p>
+                <p>
+                It requires an implementation of <code>fr.paris.lutece.plugins.deviceregistration.v1.web.service.IHttpTransportProvider</code> to define the HTTP transport. Two implementations of this interface are provided in the library :
+                </p>
+                <ul>
+                <li><code>fr.paris.lutece.plugins.deviceregistration.v1.web.rs.service.HttpAccessTransport</code> , which uses simple requests</li>
+                <li><code>fr.paris.lutece.plugins.deviceregistration.v1.web.rs.service.HttpApiManagerAccessTransport</code> , which calls endpoints through an ApiManager in order to secure requests to the API (by using tokens)</li>
+                </ul>
+                <p>
+                Both implementations require URL definition of the Device Registration service end point.
+                </p>
+                <ul>
+                <li><code>apiEndPointUrl</code> , the URL to the Device Registration API, without the version (for instance <code>http://mydomain.com/site/rest/deviceregistration</code> ). The library adds <code>/v1/token/purge</code> .</li>
+                </ul>
+                <p>
+                When using <code>HttpApiManagerAccessTransport</code> , two extra parameters are required:
+                </p>
+                <ul>
+                <li><code>accessManagerEndPointUrl</code> , the URL to the API manager token endpoint.</li>
+                <li><code>accessManagerCredentials</code> , the credentials to access the API manager token endpoint.</li>
+                </ul>
+            </subsection>
+            <subsection name="Configuration using Spring context">
+                <p>
+                First, define the bean for the HTTP transport you want to use:
+                </p>
+                <ul>
+                <li>set the property for the URL of the Device Registration service end point</li>
+                <li>set other properties if using the HTTP transport <code>HttpApiManagerAccessTransport</code></li>
+                </ul>
+                <p>
+                Then, define the bean for the rest transport <code>DeviceRegistrationTransportRest</code> :
+                </p>
+                <ul>
+                <li>as a constructor argument, refer to the bean for HTTP transport</li>
+                </ul>
+                <p>
+                Then, define the bean for the service <code>DeviceRegistrationService</code> :
+                </p>
+                <ul>
+                <li>as a constructor argument, refer to the bean for rest transport</li>
+                </ul>
+                <p>
+                Here is an example of Spring configuration with the HTTP transport <code>HttpAccessTransport</code> :
+                </p>
+                <div class="source">
+<pre>
+&lt;!-- library deviceregistration --&gt;
+&lt;!-- IHttpTransportProvider declarations --&gt;
+&lt;bean id="deviceregistration.httpAccessTransport" class="fr.paris.lutece.plugins.deviceregistration.v1.web.rs.service.HttpAccessTransport" &gt;
+    &lt;property name="apiEndPointUrl"&gt;
+        &lt;value&gt;${myplugin.deviceregistration.apiEndPointUrl}&lt;/value&gt;
+    &lt;/property&gt;
+&lt;/bean&gt;
+
+&lt;bean id="deviceregistration.restTransport.httpAccess" class="fr.paris.lutece.plugins.deviceregistration.v1.web.rs.service.DeviceRegistrationTransportRest"&gt;
+    &lt;constructor-arg ref="deviceregistration.httpAccessTransport"/&gt;
+&lt;/bean&gt;
+
+&lt;!-- DeviceRegistrationService impl --&gt;
+&lt;bean id="deviceregistration.deviceRegistrationService" class="fr.paris.lutece.plugins.deviceregistration.v1.web.service.DeviceRegistrationService"&gt;
+    &lt;constructor-arg ref="deviceregistration.restTransport.httpAccess"/&gt;
+&lt;/bean&gt;
+</pre>
+</div>
+                <p>
+                Here is an example of Spring configuration with the HTTP transport <code>HttpApiManagerAccessTransport</code> :
+                </p>
+                <div class="source">
+<pre>
+&lt;!-- library deviceregistration --&gt;
+&lt;!-- IHttpTransportProvider declarations --&gt;
+&lt;bean id="deviceregistration.httpAccessTransport" class="fr.paris.lutece.plugins.deviceregistration.v1.web.rs.service.HttpApiManagerAccessTransport"&gt;
+    &lt;property name="apiEndPointUrl"&gt;
+        &lt;value&gt;${myplugin.deviceregistration.apiEndPointUrl}&lt;/value&gt;
+    &lt;/property&gt;
+    &lt;property name="accessManagerEndPointUrl"&gt;
+        &lt;value&gt;${myplugin.deviceregistration.accessManagerEndPointUrl}&lt;/value&gt;
+    &lt;/property&gt;
+    &lt;property name="accessManagerCredentials"&gt;
+        &lt;value&gt;${myplugin.deviceregistration.accessManagerCredentials}&lt;/value&gt;
+    &lt;/property&gt;
+&lt;/bean&gt;
+
+&lt;bean id="deviceregistration.restTransport.httpAccess" class="fr.paris.lutece.plugins.deviceregistration.v1.web.rs.service.DeviceRegistrationTransportRest"&gt;
+    &lt;constructor-arg ref="deviceregistration.httpAccessTransport"/&gt;
+&lt;/bean&gt;
+
+&lt;!-- DeviceRegistrationService impl --&gt;
+&lt;bean id="deviceregistration.deviceRegistrationService" class="fr.paris.lutece.plugins.deviceregistration.v1.web.service.DeviceRegistrationService"&gt;
+    &lt;constructor-arg ref="deviceregistration.restTransport.httpAccess"/&gt;
+&lt;/bean&gt;
+</pre>
+</div>
+                <p>
+                You can finally access your bean in the java code as follows:
+                </p>
+                <div class="source">
+<pre>
+import fr.paris.lutece.plugins.deviceregistration.v1.web.service.DeviceRegistrationService;
+...
+private DeviceRegistrationService _deviceRegistrationService = SpringContextService.getBean( "deviceregistration.deviceRegistrationService" );
+...
+_deviceRegistrationService.purgeCustomerRegistrations( strCustomerId, strConnectionId );
+</pre>
+</div>
+            </subsection>
+            <subsection name="Configuration in Java code">
+                <p>
+                The service can directly be created in the Java code. Here is an example with the HTTP transport <code>HttpApiManagerAccessTransport</code> (the same mechanism can be applied for the HTTP transport <code>HttpAccessTransport</code> ).
+                </p>
+                <p>
+                First, define the following keys in a properties file:
+                </p>
+                <div class="source">
+<pre>
+myplugin.deviceregistration.apiEndPointUrl=http://mydomain.com/url/to/apimanager/api/deviceregistration
+myplugin.deviceregistration.accessManagerEndPointUrl=http://mydomain.com/url/to/apimanager/token
+myplugin.deviceregistration.accessManagerCredentials=your_private_key
+</pre>
+</div>
+                <p>
+                Then, add the following code in the Java code:
+                </p>
+                <div class="source">
+<pre>
+...
+private static final String PROPERTY_API_ENDPOINT = "myplugin.deviceregistration.apiEndPointUrl";
+private static final String PROPERTY_AM_ENDPOINT = "myplugin.deviceregistration.accessManagerEndPointUrl";
+private static final String PROPERTY_AM_CREDENTIALS = "myplugin.deviceregistration.accessManagerCredentials";
+...
+
+HttpApiManagerAccessTransport httpApiManagerAccessTransport = new HttpApiManagerAccessTransport( );
+
+httpApiManagerAccessTransport.setApiEndPointUrl( AppPropertiesService.getProperty( PROPERTY_API_ENDPOINT ) );
+httpApiManagerAccessTransport.setAccessManagerEndPointUrl( AppPropertiesService.getProperty( PROPERTY_AM_ENDPOINT ) );
+httpApiManagerAccessTransport.setAccessManagerCredentials( AppPropertiesService.getProperty( PROPERTY_AM_CREDENTIALS ) );
+
+DeviceRegistrationTransportRest deviceRegistrationTransport = new DeviceRegistrationTransportRest( httpApiManagerAccessTransport );
+
+final DeviceRegistrationService deviceRegistrationService = new DeviceRegistrationService( deviceRegistrationTransport );
+...
+</pre>
+</div>
+            </subsection>
+        </section>
+    </body>
+</document>

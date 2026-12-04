@@ -1,0 +1,61 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+
+    <parent>
+        <artifactId>lutece-global-pom</artifactId>
+        <groupId>fr.paris.lutece.tools</groupId>
+        <version>7.0.5</version>
+    </parent>
+
+    <modelVersion>4.0.0</modelVersion>
+    <groupId>fr.paris.lutece.plugins</groupId>
+    <artifactId>library-deviceregistration</artifactId>
+    <packaging>jar</packaging>
+    <version>1.0.0-SNAPSHOT</version>
+    <name>Lutece deviceregistration library</name>
+
+    <properties>
+        <springVersion>5.3.39</springVersion> <!-- for tests, aligned on lutece-core 7 -->
+
+        <componentName>GRU Library Device Registration</componentName>
+    </properties>
+
+    <repositories>
+        <repository>
+            <id>lutece</id>
+            <name>luteceRepository</name>
+            <url>https://dev.lutece.paris.fr/maven_repository</url>
+            <layout>default</layout>
+        </repository>
+    </repositories>
+
+    <dependencies>
+        <dependency>
+            <groupId>fr.paris.lutece.plugins</groupId>
+            <artifactId>library-httpaccess</artifactId>
+            <version>[3.0.4,3.9.9)</version> <!-- 3.0.4 minimum : InvalidResponseStatus.getResponseBody( ) and no NPE on a 204 -->
+            <type>jar</type>
+        </dependency>
+
+        <!-- d&#233;pendance pour les tests -->
+        <dependency>
+            <groupId>org.springframework</groupId>
+            <artifactId>spring-test</artifactId>
+            <version>${springVersion}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>junit</groupId>
+            <artifactId>junit</artifactId>
+            <version>4.12</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <scm>
+        <connection>scm:git:https://github.com/lutece-secteur-public/gru-library-deviceregistration.git</connection>
+        <developerConnection>scm:git:https://github.com/lutece-secteur-public/gru-library-deviceregistration.git</developerConnection>
+        <url>https://github.com/lutece-secteur-public/gru-library-deviceregistration.git</url>
+        <tag>HEAD</tag>
+    </scm>
+
+</project>
