@@ -1,0 +1,21 @@
+<beans xmlns="http://www.springframework.org/schema/beans"
+       xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+       xsi:schemaLocation="http://www.springframework.org/schema/beans http://www.springframework.org/schema/beans/spring-beans.xsd" >
+
+    <!-- IHttpTransportProvider declaration : HTTP layer mocked, no server needed -->
+    <bean id="deviceregistration.httpTransport.mock" class="fr.paris.lutece.plugins.deviceregistration.v1.web.rs.service.MockHttpTransport">
+        <property name="apiEndPointUrl">
+            <value>http://localhost:8080/site-moncompte/rest/deviceregistration</value>
+        </property>
+    </bean>
+
+    <!-- IDeviceRegistrationTransportProvider declaration -->
+    <bean id="deviceregistration.restTransport.mock" class="fr.paris.lutece.plugins.deviceregistration.v1.web.rs.service.DeviceRegistrationTransportRest">
+        <constructor-arg ref="deviceregistration.httpTransport.mock"/>
+    </bean>
+
+    <!-- DeviceRegistrationService impl -->
+    <bean id="deviceregistration.deviceRegistrationService" class="fr.paris.lutece.plugins.deviceregistration.v1.web.service.DeviceRegistrationService">
+        <constructor-arg ref="deviceregistration.restTransport.mock"/>
+    </bean>
+</beans>
